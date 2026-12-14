@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fair price</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d1225f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="A travel currency converter with a haggling helper. Pick a country, convert between local money and Canadian dollars, then enter how long an item took to make and its rough material cost to get a fair price, an opening offer and a walk-away point drawn on a price ladder. Includes short Spanish and German phrases for gentle bargaining and editable exchange rates and wages that work offline.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel tool, warm and calm for an anxious haggler
+   IDEA a market-stall price tag: hand-strung tag, bold figures, one clear target
+   PICTURE the price ladder: open → fair → stop, with the seller's ask dropped on it, live
+   COLOUR white ground, deep plum ink, hibiscus pink leads, marigold supports, jade marks "fair"
+   TYPE Rubik 800 display + Rubik text
+   LAYOUT laptop: converter strip, then inputs left / ladder+verdict right; phone: title, converter, ladder (sticky summary), inputs, phrases */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16111f);--ink:light-dark(#1f1630,#f4eefc);--mute:light-dark(#5d5470,#b9aecb);--line:light-dark(#e6e0ee,#342a45);--card:light-dark(#fbf8ff,#201a2c);--pink:light-dark(#d1225f,#ff5d93);--gold:light-dark(#f2a900,#ffc53d);--jade:light-dark(#0d8a64,#3fd39f);--band:light-dark(#d1225f,#7a1239)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 24px)}
+h1{font-weight:800;font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.sub{margin:0 0 18px;opacity:.9;max-width:60ch}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.top select{border-color:transparent;font-weight:500}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.conv{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end;margin-top:14px}
+.conv label{color:#fff;opacity:.85}
+.swap{font-size:22px;color:#fff;padding-bottom:8px;text-align:center}
+.rate{font-size:14px;opacity:.85;margin-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+.chip:hover,.chip:focus-visible{border-color:var(--pink)}
+.chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg .chip{border-radius:10px;text-align:center}
+.sum{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.sum b{color:var(--ink);font-weight:500;white-space:nowrap}
+.tag{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 14px;padding:22px 18px 18px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.big div{border-radius:12px;padding:10px 12px}
+.big .k{font-size:14px;font-weight:500}
+.big .v{font-size:clamp(22px,4vw,30px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.15}
+.big .c{font-size:17px;font-weight:500;color:var(--ink);white-space:nowrap;margin-top:2px}
+.askbox{background:color-mix(in srgb,var(--pink) 10%,var(--bg));border:1.5px solid color-mix(in srgb,var(--pink) 45%,transparent);border-radius:12px;padding:12px;margin-bottom:16px}
+.askbox label{color:var(--ink);font-weight:500;font-size:15px}
+.askbox input{font-size:20px;font-weight:700}
+.askc{font-size:17px;font-weight:500;margin-top:6px;min-height:1.5em}
+.o{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.f{background:color-mix(in srgb,var(--jade) 20%,transparent)}
+.s{background:color-mix(in srgb,var(--pink) 16%,transparent)}
+.ladder{position:relative;height:120px;margin:8px 4px 4px}
+.track{position:absolute;left:0;right:0;top:56px;height:14px;border-radius:7px;background:var(--line)}
+.zone{position:absolute;top:56px;height:14px;background:linear-gradient(90deg,var(--gold),var(--jade) 55%,var(--pink));border-radius:7px}
+.mk{position:absolute;top:44px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:left .35s ease}
+.mk i{width:4px;height:38px;border-radius:2px;background:currentColor}
+.mk span{font-size:13px;font-weight:500;white-space:nowrap;margin-top:4px}
+.ask{position:absolute;top:0;transform:translateX(-50%);text-align:center;transition:left .35s ease}
+.ask span{display:inline-block;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.ask i{display:block;width:0;height:0;margin:0 auto;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.verdict{font-size:17px;margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.verdict b{font-weight:700}
+.phr{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
+.phr div{border-left:4px solid var(--pink);background:var(--card);padding:10px 12px;border-radius:0 10px 10px 0}
+.phr strong{display:block;font-weight:700;font-size:17px}
+.phr small{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:14px;max-width:360px;background:rgba(255,255,255,.18);padding:4px;border-radius:12px}
+.tabs button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:9px;min-height:46px;background:none;color:#fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:#b01a50}
+.cv{max-width:560px}
+.cvbox{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px}
+.cvbox label{font-size:15px}
+.cvbox input{font-size:clamp(34px,10vw,52px);font-weight:700;border:0;padding:2px 0;background:none;min-height:0;letter-spacing:-.02em}
+.cvbox input:focus{outline:none}
+.cvbox:focus-within{border-color:var(--pink)}
+.cveq{text-align:center;font-size:24px;font-weight:700;color:var(--mute);padding:4px 0}
+.showbtn{font:inherit;font-weight:700;font-size:18px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer}
+.ov{position:fixed;inset:0;z-index:50;background:#fff;color:#111;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);font-family:Rubik,system-ui,sans-serif}
+.ovd1{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:0 8px 18px;overflow:hidden}
+.ovn{font-weight:700;font-size:clamp(64px,22vw,190px);line-height:1;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ovc{font-size:clamp(22px,6vw,38px);font-weight:500;color:#555;margin-top:6px}
+.ovs{font-size:15px;color:#9a9aa3;margin-top:4px;font-variant-numeric:tabular-nums}
+.ovh{font-size:14px;color:#9a9aa3;padding:4px 8px;font-variant-numeric:tabular-nums;min-height:1.6em}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:520px;width:100%;margin:0 auto}
+.kp button{font:inherit;font-size:clamp(26px,8vw,36px);font-weight:500;height:clamp(64px,17vw,84px);border:0;border-radius:18px;background:#f1f1f4;color:#111;cursor:pointer;touch-action:manipulation}
+.kp button:active{background:#dcdce2}
+.kp .op{background:#e4e4ea}
+.kp .ovd{font-size:clamp(20px,6vw,26px);font-weight:700;color:#666}
+.tips{margin:0;padding-left:1.2em;max-width:70ch}
+.tips li{margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:14px}
+td input{padding:6px 8px;min-height:38px;width:7.5em}
+.note{font-size:14px;color:var(--mute);margin-top:10px;max-width:70ch}
+button.reset{font:inherit;font-size:14px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer;margin-top:10px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.result{order:-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:2}.result .tag{box-shadow:0 6px 14px rgba(0,0,0,.08)}}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.conv .cty{grid-column:1/-1}.swap{display:none}.big{gap:6px}.big div{padding:8px}.ladder{height:104px}.verdict{font-size:15px}table{font-size:13px}th,td{padding:6px 4px}td input{width:6em}}
+@media(prefers-reduced-motion:reduce){.mk,.ask{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band top"><div class="wrap">
+  <h1>Fair price</h1>
+  <select id="cty" aria-label="Country" style="max-width:360px;margin-top:8px"></select>
+  <div class="tabs" id="tabs"><button data-v="conv">Convert</button><button data-v="hag">Haggle</button></div>
+</div></section>
+
+<div id="vHag">
+<section class="band"><div class="wrap grid">
+  <div class="panel">
+    <div class="askbox"><label for="ask" id="lblAsk">Seller is asking</label><input id="ask" inputmode="decimal" placeholder="Type their price"><div class="askc" id="askC"></div>
+      <div class="row" style="margin:10px 0 0"><div><label for="mine">My last offer</label><input id="mine" inputmode="decimal" placeholder="Your opener"></div><div><label for="ctr">Seller countered</label><input id="ctr" inputmode="decimal" placeholder="Their new price"></div></div>
+      <div class="askc" id="ctrC"></div>
+      <button class="reset" id="newItem" style="margin-top:4px">New item</button></div>
+    <label>How should I work it out?</label>
+    <div class="seg" id="mode" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px"><button class="chip" data-m="quick">General rules</button><button class="chip" data-m="item">From the item</button></div>
+    <div id="catBox"><label>What are you buying? (optional)</label><div class="chips" id="cats"></div></div>
+    <p class="note" id="ruleNote" style="margin-top:0"></p>
+    <div id="itemBox">
+    <h2>What went into it?</h2>
+    <label>Quick start (rough guesses)</label>
+    <div class="chips" id="presets"></div>
+    <div class="row">
+      <div><label for="hrs">Hours to make</label><input id="hrs" inputmode="decimal" value="6"></div>
+      <div><label for="mat" id="lblMat">Materials</label><input id="mat" inputmode="decimal"></div>
+    </div>
+    <label>Skill level</label>
+    <div class="seg" id="skill" style="margin-bottom:12px"></div>
+    <div class="row">
+      <div><label for="wage" id="lblWage">Local wage / hr</label><input id="wage" inputmode="decimal"></div>
+      <div><label for="mgn">Seller's overhead %</label><input id="mgn" inputmode="decimal" value="25"></div>
+    </div>
+    <div class="sum" id="sum"></div>
+    </div>
+  </div>
+
+  <div class="result"><div class="tag">
+    <div class="big">
+      <div class="o"><div class="k">Open with</div><div class="v" id="vO"></div><div class="c" id="cO"></div></div>
+      <div class="f"><div class="k" id="kF">Fair price</div><div class="v" id="vF"></div><div class="c" id="cF"></div></div>
+      <div class="s"><div class="k">Happy to pay</div><div class="v" id="vS"></div><div class="c" id="cS"></div></div>
+    </div>
+    <div class="ladder" id="ladder" aria-hidden="true">
+      <div class="track"></div><div class="zone" id="zone"></div>
+      <div class="mk" id="mO" style="color:var(--gold)"><i></i><span>open</span></div>
+      <div class="mk" id="mF" style="color:var(--jade)"><i></i><span>fair</span></div>
+      <div class="mk" id="mS" style="color:var(--pink)"><i></i><span>stop</span></div>
+      <div class="ask" id="mA" hidden><span id="askTxt"></span><i></i></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <button class="showbtn" id="showBtn">Show my offer to the seller</button>
+  </div></div>
+</div></section>
+
+<div class="ov" id="ov" hidden role="dialog" aria-label="Offer for the seller">
+  <div class="ovh" id="ovH"></div>
+  <div class="ovd1"><div class="ovn" id="ovN"></div><div class="ovc" id="ovC"></div><div class="ovs" id="ovS"></div></div>
+  <div class="kp" id="kp">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="b" aria-label="Delete">⌫</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" id="ovM" aria-label="Lower">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" id="ovP" aria-label="Higher">+</button>
+    <button class="op" data-k="c">C</button><button data-k="0">0</button><button data-k="00">00</button><button class="op ovd" id="ovX">Done</button>
+  </div>
+</div>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Gentle phrases</h2>
+  <div class="phr" id="phr"></div>
+  <p class="note" id="custom"></p>
+  <div id="tipBox"><h2 style="margin-top:20px">Souk tips</h2><ul class="tips" id="tips"></ul></div>
+</div></section>
+</div>
+
+<div id="vConv">
+<section class="band"><div class="wrap cv">
+  <div class="cvbox"><label for="amtL" id="lblL">Local</label><input id="amtL" inputmode="decimal" value="100"></div>
+  <div class="cveq" aria-hidden="true">=</div>
+  <div class="cvbox"><label for="amtC">Canadian dollars (CAD)</label><input id="amtC" inputmode="decimal"></div>
+  <div class="chips" id="quick" style="margin-top:14px"></div>
+  <div class="rate" id="rateLine" style="opacity:1;color:var(--mute);font-size:15px"></div>
+</div></section>
+
+<section class="band" style="padding-top:0" hidden><div class="wrap">
+  <h2>Rates and wages</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Country</th><th>1 CAD =</th><th>Wage / hr</th></tr></thead>
+    <tbody id="tbl"></tbody>
+  </table></div>
+  <p class="note">Loaded 13 Dec 2026, about. Rates are mid-market; street exchange is usually 3–8% worse. Wages are each country's minimum (Morocco's SMIG is 17.92 dh/hr for 2026; Portugal and Spain are monthly minimums spread over 14 payments; France is the SMIC from June 2026); artisans often earn near this, so the fair price leans generous. Edit any cell and it saves on this device.</p>
+  <button class="reset" id="reset">Reset to defaults</button>
+</div></section>
+</div>
+
+<script>
+{
+const ES=[["Hola, ¡qué bonito! ¿Usted lo hizo?","Hi, this is lovely! Did you make it?"],["¿Cuánto cuesta?","How much is it?"],["¿Me lo deja en ___?","Could you let me have it for ___?"],["¿Y si llevo dos?","What if I take two?"],["Está bien, es justo. Gracias.","OK, that's fair. Thank you."],["Gracias, lo voy a pensar.","Thanks, I'll think about it."]];
+const MA=[["Salam! Zwin bzaf.","Hello! Very beautiful. (Darija)"],["Bshhal?","How much? (Darija)"],["Ghali bzaf alia.","Too expensive for me. (Darija)"],["Akhir taman?","Your last price? (Darija)"],["Je vous donne ___ dirhams.","I'll give you ___ dirhams. (French)"],["Safi, mzyan. Shukran!","OK, good. Thank you! (Darija)"],["La, shukran.","No, thank you. Say it once, smile, keep walking."]];
+const PT=[["Quanto custa?","How much is it?"],["Faz um desconto?","Could you give a discount?"],["Aceita ___ euros?","Would you take ___ euros?"],["Se levar dois?","What if I take two?"],["Está bem, obrigada!","OK, thank you! (obrigada, as a woman)"]];
+const SP=[["¿Cuánto cuesta?","How much is it?"],["¿Me hace un descuento?","Could you give me a discount?"],["¿Me lo deja en ___?","Could you let me have it for ___?"],["¿Y si me llevo dos?","What if I take two?"],["Vale, perfecto. ¡Gracias!","OK, perfect. Thanks!"]];
+const FR=[["C'est combien ?","How much is it?"],["Vous pouvez faire un petit prix ?","Could you do a little better on the price?"],["Vous le feriez à ___ euros ?","Would you do it for ___ euros?"],["Et si j'en prends deux ?","What if I take two?"],["D'accord, merci beaucoup !","OK, thanks very much!"]];
+const DE=[["Wie viel kostet das?","How much is it?"],["Geht es etwas günstiger?","Could it be a little cheaper?"],["Würden Sie ___ nehmen?","Would you take ___?"],["Danke, das passt.","Thanks, that works."]];
+const DEF={MA:{n:"Morocco",c:"MAD",s:"",r:7.0,w:17.92,step:5,t:3,p:MA,h:"Haggling is expected in the souks; first asks for tourists are often two to four times fair. It's a friendly ritual, not a fight: tea and chat are normal, and walking away politely is fine. Don't name a price you won't pay. Fixed-price shops (Ensemble Artisanal) are a calm way to learn real prices first."},PT:{n:"Portugal",c:"EUR",s:"€",r:0.64,w:6.19,step:1,t:1.3,p:PT,h:"Shops and craft stores have fixed prices. A small discount is fine at flea markets like Feira da Ladra in Lisbon, or for buying several things."},
+ES:{n:"Spain",c:"EUR",s:"€",r:0.64,w:9.26,step:1,t:1.3,p:SP,h:"Prices are fixed in shops. Gentle bargaining is OK at flea markets like El Rastro in Madrid or Els Encants in Barcelona, and with street sellers."},
+FR:{n:"France",c:"EUR",s:"€",r:0.64,w:12.31,step:1,t:1.3,p:FR,h:"Fixed prices in shops and most markets. At brocantes and flea markets (Saint-Ouen in Paris), asking for 'un petit prix' is normal and polite."},};
+const PRE=[["Leather babouches",3,10],["Leather pouffe",8,25],["Painted ceramic bowl",3,3],["Brass lantern",6,10],["Woven scarf",6,8],["Small rug (about 1 m²)",80,40]];
+const SK=[["Simple",1],["Skilled",1.4],["Master",2]];
+let st={cty:"MA",skill:1,data:JSON.parse(JSON.stringify(DEF))};
+try{const s=JSON.parse(localStorage.getItem("fairprice")||"null");if(s&&s.data){const old=s.data,d={};for(const k in DEF){d[k]=Object.assign({},DEF[k],{r:old[k]?.r??DEF[k].r,w:old[k]?.w??DEF[k].w})}st=s;st.data=d;if(!DEF[st.cty])st.cty="MA"}}catch(e){}
+const $=id=>document.getElementById(id);
+const num=el=>{const v=parseFloat(String(el.value).replace(/[, ]/g,""));return isFinite(v)?v:0};
+const C=()=>st.data[st.cty];
+const fmt=(v,c)=>{c=c||C();const d=c.step>=1&&v>=20?0:2;const n=v.toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:0});return c.s?c.s+n:n+" dh"};
+const cad=v=>"$"+(v/C().r).toLocaleString(undefined,{maximumFractionDigits:v/C().r<20?2:0})+" CAD";
+const rnd=v=>{const s=C().step;return v<s*4?Math.round(v*100)/100:Math.round(v/s)*s};
+const save=()=>{try{localStorage.setItem("fairprice",JSON.stringify({cty:st.cty,skill:st.skill,mode:st.mode,cat:st.cat,view:st.view,data:st.data}))}catch(e){}};
+
+$("cty").innerHTML=Object.entries(DEF).map(([k,v])=>`<option value="${k}">${v.n} (${v.c})</option>`).join("");
+$("presets").innerHTML=PRE.map((p,i)=>`<button class="chip" data-i="${i}">${p[0]}</button>`).join("");
+$("skill").innerHTML=SK.map((s,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===st.skill}">${s[0]}</button>`).join("");
+
+function table(){
+  $("tbl").innerHTML=Object.entries(st.data).map(([k,v])=>`<tr><td>${v.n}</td><td><input data-k="${k}" data-f="r" inputmode="decimal" value="${v.r}" aria-label="${v.n} rate"> ${v.c}</td><td><input data-k="${k}" data-f="w" inputmode="decimal" value="${v.w}" aria-label="${v.n} wage"> ${v.c}</td></tr>`).join("");
+}
+function setCountry(){
+  const c=C();$("cty").value=st.cty;
+  $("lblL").textContent=c.c;$("lblMat").textContent=`Materials (${c.c})`;$("lblWage").textContent=`Local wage / hr (${c.c})`;$("lblAsk").textContent=`Seller is asking (${c.c})`;
+  $("wage").value=c.w;
+  $("rateLine").textContent=`1 CAD = ${c.r} ${c.c} · 1 ${c.c} = ${(1/c.r).toFixed(c.r>50?4:3)} CAD`;
+  $("phr").innerHTML=c.p.map(p=>`<div><strong>${p[0]}</strong><small>${p[1]}</small></div>`).join("");
+  $("custom").textContent=c.h;
+  $("quick").innerHTML=(c.c==="MAD"?[10,20,50,100,200,500,1000]:[1,5,10,20,50,100,200]).map(a=>`<button class="chip" data-a="${a}">${fmt(a,c)}</button>`).join("");
+  $("tipBox").hidden=st.cty!=="MA";$("tips").innerHTML=TIPS.map(t=>`<li>${t}</li>`).join("");
+  convL();
+}
+function convL(){$("amtC").value=+(num($("amtL"))/C().r).toFixed(2)}
+function convC(){$("amtL").value=+(num($("amtC"))*C().r).toFixed(2)}
+const R={MA:[.33,.5,.65,"Souk rule of thumb: open around a third of their price, settle near half, and stop at about two-thirds. Pick what you're buying for a tighter range."],};
+const MAC=[["Carpets & rugs",.25,.45,.6,"Carpets: the first ask is often 3–4× the real price. Open around a quarter, aim for under half, and take your time over tea."],
+["Leather",.33,.5,.65,"Leather (babouches, bags, pouffes): open at a third, settle near half. Smell it and check the stitching."],
+["Lanterns & metal",.33,.5,.65,"Lanterns and metalwork: open at a third, settle near half. Buying several gets the best price."],
+["Ceramics",.4,.6,.75,"Ceramics: asks are less inflated. Open around 40%, settle near 60%."],
+["Scarves & textiles",.35,.55,.7,"Scarves and textiles: open around a third, settle a bit over half."],
+["Spices, argan, food",.75,.85,.95,"Spices, argan oil and food: usually priced by weight with little room. Ask for 10–15% off or a bit extra in the bag."]];
+const TIPS=["Let them say a price first, then counter. Never offer a number you wouldn't actually pay.","Walking away politely is part of the game. If your offer was fair, they'll often call you back.","Shopping with a guide or a 'helpful' stranger usually adds a 30–40% commission. Go on your own.","Carry small notes and coins, and keep your big notes separate. Showing a full wallet weakens your offer.","Buying two or three things from one stall is the easiest way to a good price.","Mornings are calmer; some sellers like a first sale of the day (the 'baraka' sale) and will deal.","Visit a fixed-price Ensemble Artisanal first to learn real prices."];
+const RD=[.8,.9,1,"Flea markets only: ask for about 10% off, or a round number. Paying the ask is normal."];
+function calc(){
+  const c=C(),h=num($("hrs")),w=num($("wage")),m=num($("mat")),g=num($("mgn"))/100,k=SK[st.skill][1],ask=num($("ask")),q=st.mode!=="item",ma=st.cty==="MA",ct=ma&&st.cat>=0?MAC[st.cat]:null,ru=ct?[ct[1],ct[2],ct[3],ct[4]]:(R[st.cty]||RD);
+  $("catBox").hidden=!(q&&ma);
+  document.querySelectorAll("#cats .chip").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.i===st.cat));
+  $("itemBox").hidden=q;$("ruleNote").textContent=q?ru[3]:"";$("kF").textContent=q?"Aim for":"Fair price";
+  document.querySelectorAll("#mode .chip").forEach(x=>x.setAttribute("aria-pressed",(x.dataset.m==="quick")===q));
+  const lab=h*w*k,fair=q?rnd(ask*ru[1]):rnd((lab+m)*(1+g)),open=q?rnd(ask*ru[0]):rnd(fair*0.8),stop=q?rnd(ask*ru[2]):rnd(fair*1.15);
+  const show=(id,v,t)=>{$(id).textContent=v?t:"–"};
+  show("vO",open,fmt(open));show("vF",fair,fmt(fair));show("vS",stop,fmt(stop));
+  show("cO",open,cad(open));show("cF",fair,cad(fair));show("cS",stop,cad(stop));
+  $("sum").innerHTML=`Labour <b>${fmt(rnd(lab))}</b> (${h} h × ${fmt(w)} × ${k}) + materials <b>${fmt(m)}</b> + ${Math.round(g*100)}% overhead = <b>${fmt(fair)}</b>`;
+  const ctr=num($("ctr")),mine=num($("mine"))||open,now=ctr||ask;
+  const lo=Math.min(open,now||open)*0.9,hi=Math.max(stop,ask||stop)*1.06,pct=v=>hi>lo?((v-lo)/(hi-lo)*100):50;
+  $("mO").style.left=pct(open)+"%";$("mF").style.left=pct(fair)+"%";$("mS").style.left=pct(stop)+"%";
+  $("zone").style.left=pct(open)+"%";$("zone").style.width=(pct(stop)-pct(open))+"%";
+  $("ladder").style.visibility=fair?"visible":"hidden";
+  $("askC").textContent=ask?"≈ "+cad(ask):"";
+  $("ctrC").textContent=ctr?"Counter ≈ "+cad(ctr)+(ask?` · down ${Math.round((1-ctr/ask)*100)}% from their ask`:""):"";
+  const A=$("mA");A.hidden=!now;
+  if(now){A.style.left=Math.min(Math.max(pct(now),8),92)+"%";$("askTxt").textContent=(ctr?"now ":"asks ")+fmt(now)}
+  st.next=0;
+  st.open=open;st.fair=fair;st.stop=stop;
+  let v;
+  if(ask&&ctr&&fair){
+    const ok=c.c==="MAD"?'Say "Safi, shukran!" and pay.':"Say thanks and pay.",no=c.c==="MAD"?'"La, shukran"':'"thank you"';
+    if(ctr<=fair)v=`<b>Take it.</b> ${fmt(ctr)} is at or below your target. ${ok}`;
+    else if(ctr>stop&&mine>=stop)v=`<b>You're at your limit.</b> Hold at ${fmt(mine)}. If they won't come down to it, smile, say ${no} and walk on; they may call you back.`;
+    else if(ctr<=stop){st.next=Math.min(rnd((mine+ctr)/2),ctr);v=`<b>Inside your range.</b> You can accept ${fmt(ctr)}, or try once more at <b>${fmt(st.next)}</b> and meet there.`}
+    else{st.next=Math.min(rnd(mine+(stop-mine)*0.4),stop);v=`<b>Still above your limit.</b> Come up a little to <b>${fmt(st.next)}</b>. If they stay above ${fmt(stop)}, smile, say ${no} and start walking; they may call you back.`}
+  }
+  else if(q&&!ask)v="Type the seller's price above and you'll get your three numbers.";
+  else if(q)v=`<b>Open at ${fmt(open)}</b>, work toward ${fmt(fair)}, and don't go past ${fmt(stop)}. If you love it and they won't budge, paying a bit more is fine too.`;
+  else if(!fair)v="Enter hours and materials to see a fair price.";
+  else if(!ask)v=`Aim to settle near <b>${fmt(fair)}</b>. Start at ${fmt(open)}, and anything up to ${fmt(stop)} is still a good deal for both of you.`;
+  else if(ask<=fair)v=`<b>Already fair or better.</b> Paying ${fmt(ask)} is kind and no haggling is needed.`;
+  else if(ask<=stop)v=`<b>Close to fair.</b> One friendly counter at ${fmt(fair)}, or just pay ${fmt(ask)}. Both are fine.`;
+  else if(ask<=stop*(c.t||1.6))v=`<b>A normal starting ask.</b> Open at ${fmt(open)}, meet in the middle, and walk away kindly above ${fmt(stop)}.`;
+  else v=`<b>Well above fair.</b> Offer ${fmt(open)} with a smile. If they won't come under ${fmt(stop)}, "gracias" and move on is completely fine.`;
+  $("verdict").innerHTML=v;
+}
+function all(){setCountry();calc();save()}
+
+$("cty").addEventListener("change",e=>{st.cty=e.target.value;$("mat").value=rnd(8*C().r);all()});
+$("amtL").addEventListener("input",convL);$("amtC").addEventListener("input",convC);
+$("newItem").addEventListener("click",()=>{["ask","mine","ctr"].forEach(id=>$(id).value="");calc()});
+["hrs","mat","mgn","ask","ctr","mine"].forEach(id=>$(id).addEventListener("input",calc));
+$("wage").addEventListener("input",()=>{C().w=num($("wage"));table();calc();save()});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.getAttribute("aria-pressed")==="true"){b.setAttribute("aria-pressed","false");return}const p=PRE[b.dataset.i];$("hrs").value=p[1];$("mat").value=rnd(p[2]*C().r);document.querySelectorAll("#presets .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));calc()});
+$("cats").innerHTML=MAC.map((m,i)=>`<button class="chip" data-i="${i}">${m[0]}</button>`).join("");
+$("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i;st.cat=st.cat===i?-1:i;calc();save()});
+let ovV=0,ovFresh=true;
+$("kp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!b.dataset.k)return;const k=b.dataset.k;let s=ovFresh?"":String(ovV);ovFresh=false;if(k==="c")s="";else if(k==="b")s=String(ovV).slice(0,-1);else if(s.length<7)s=(s==="0"?"":s)+k;ovV=parseInt(s||"0",10);ovDraw()});
+const ovDraw=()=>{const c=C();$("ovN").textContent=ovV.toLocaleString(undefined,{maximumFractionDigits:c.step>=5?0:2});$("ovX").style.color=!st.fair?"#666":ovV<=st.fair?"#0d8a64":ovV<=st.stop?"#c98a00":"#c8102e";$("ovC").textContent=c.c==="MAD"?"dirhams · درهم":"euros";$("ovS").textContent=ovV?cad(ovV):"";const n=$("ovN");n.style.fontSize="";requestAnimationFrame(()=>{const w=n.parentElement.clientWidth-16;if(n.scrollWidth>w)n.style.fontSize=Math.floor(parseFloat(getComputedStyle(n).fontSize)*w/n.scrollWidth)+"px"})};
+const ovStep=()=>C().step>=5?10:1;
+$("showBtn").addEventListener("click",()=>{ovV=st.next||(num($("ctr"))?num($("mine"))||st.open:st.open)||num($("ask"))||0;ovFresh=true;{const d=c=>(c||0).toLocaleString(undefined,{maximumFractionDigits:2});$("ovH").textContent=st.fair?`${d(st.open)} · ${d(st.fair)} · ${d(st.stop)}`:""}ovDraw();$("ov").hidden=false;try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}});
+$("ovM").addEventListener("click",()=>{ovFresh=true;ovV=Math.max(0,ovV-ovStep());ovDraw()});
+$("ovP").addEventListener("click",()=>{ovFresh=true;ovV+=ovStep();ovDraw()});
+$("ovX").addEventListener("click",()=>{$("ov").hidden=true;if(ovV)$("mine").value=ovV;calc();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}});
+const setView=v=>{st.view=v;$("vConv").hidden=v!=="conv";$("vHag").hidden=v==="conv";document.querySelectorAll("#tabs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v));save()};
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)});
+$("quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("amtL").value=b.dataset.a;convL()});
+$("mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.mode=b.dataset.m;calc();save()});
+$("skill").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.skill=+b.dataset.i;document.querySelectorAll("#skill .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));calc();save()});
+$("tbl").addEventListener("change",e=>{const t=e.target;if(!t.dataset.k)return;const v=num(t);if(v>0){st.data[t.dataset.k][t.dataset.f]=v;all()}});
+$("reset").addEventListener("click",()=>{st.data=JSON.parse(JSON.stringify(DEF));table();all()});
+
+table();$("mat").value=rnd(8*C().r);
+all();setView(st.view==="hag"?"hag":"conv");
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
